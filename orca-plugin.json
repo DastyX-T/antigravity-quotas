@@ -1,0 +1,256 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "antigravity-quotas",
+  "name": "Antigravity & Agent Quotas",
+  "version": "1.0.0",
+  "description": "Safe, on-demand Antigravity 5-hour and weekly quota tracker (via official agy /usage) with customizable widgets and cross-agent session stats.",
+  "author": {
+    "name": "DastyX-T",
+    "url": "https://github.com/DastyX-T"
+  },
+  "repository": "https://github.com/DastyX-T/antigravity-quotas",
+  "homepage": "https://github.com/DastyX-T/antigravity-quotas#readme",
+  "license": "MIT",
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "Antigravity & Agent Quotas plugin for Orca showing live 5-hour and weekly limits, cross-agent usage, and the status bar indicator"
+  },
+  "screenshots": [
+    {
+      "path": "assets/screenshot-dashboard.png",
+      "alt": "Side-by-side view of the Quotas & Usage panel showing live Antigravity limits, cross-agent token stats, widget customization controls, and status bar widget",
+      "caption": "Live Antigravity limits, cross-agent token usage, in-panel widget customization, and status bar indicator"
+    },
+    {
+      "path": "assets/screenshot-customize.png",
+      "alt": "In-panel Customize Widgets drawer showing status bar styles, layout density, section toggles, and safe on-demand refresh options",
+      "caption": "Customize status bar format, layout density, and visible sections with instant zero-CLI updates"
+    }
+  ],
+  "engines": {
+    "orca": ">=1.4.274"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "quotas",
+        "title": "Quotas & Usage",
+        "icon": "gauge",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "quota-summary",
+        "text": "AGY · ready",
+        "icon": "gauge",
+        "tone": "neutral",
+        "tooltip": "Antigravity & Agent Quotas — click to refresh",
+        "command": "quotas.refresh"
+      }
+    ],
+    "commands": [
+      {
+        "id": "quotas.refresh",
+        "title": "Refresh Antigravity & Agent Quotas",
+        "when": "global"
+      },
+      {
+        "id": "quotas.clearSnapshot",
+        "title": "Clear Manual Antigravity Quota Snapshot",
+        "when": "global"
+      }
+    ],
+    "events": [
+      {
+        "on": "agent.status.changed"
+      }
+    ],
+    "settings": [
+      {
+        "key": "agyCommandMode",
+        "title": "Antigravity CLI (/usage) source",
+        "description": "Which `agy` binary to query for live 5-hour and weekly limits. Auto tries WSL first on Windows (if available), then local `agy`.",
+        "type": "string",
+        "default": "auto",
+        "enum": ["auto", "wsl", "local", "off"],
+        "enumLabels": [
+          "Auto (WSL / local)",
+          "WSL only (Windows)",
+          "Local agy only",
+          "Disabled"
+        ]
+      },
+      {
+        "key": "agyWslDistro",
+        "title": "WSL distribution name (optional)",
+        "description": "Windows only: specific WSL distribution for `agy` (e.g. Ubuntu-Orca-1). Leave empty to use your default WSL distribution.",
+        "type": "string",
+        "default": "",
+        "maxLength": 64,
+        "placeholder": "Default WSL distro (or e.g. Ubuntu-Orca-1)"
+      },
+      {
+        "key": "agyRefreshTrigger",
+        "title": "When to run agy /usage",
+        "description": "Manual mode makes zero background calls (only on click). After-agent-finishes runs only when an agent completes a task, respecting the cooldown.",
+        "type": "string",
+        "default": "manual",
+        "enum": ["manual", "on-done"],
+        "enumLabels": [
+          "Manual only (click to refresh)",
+          "After agent finishes (with cooldown)"
+        ]
+      },
+      {
+        "key": "agyPollIntervalSec",
+        "title": "Cooldown for after-agent refresh (seconds)",
+        "description": "Minimum cooldown between automatic `agy -p /usage` calls in 'After agent finishes' mode. Ignored in Manual mode.",
+        "type": "integer",
+        "default": 600,
+        "minimum": 120,
+        "maximum": 3600
+      },
+      {
+        "key": "statusBarFormat",
+        "title": "Status bar widget style",
+        "description": "Customize how the bottom status bar indicator is displayed, or hide it.",
+        "type": "string",
+        "default": "full",
+        "enum": ["full", "5h-only", "compact", "hidden"],
+        "enumLabels": [
+          "Full (5h + 7d + countdowns)",
+          "5-hour limit only",
+          "Compact (percentages only)",
+          "Hidden"
+        ]
+      },
+      {
+        "key": "statusBarShowEnv",
+        "title": "Show environment tag in status bar",
+        "description": "Show [WSL] or [WIN] next to AGY in the status bar when switching between environments.",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "widgetDensity",
+        "title": "Panel layout density",
+        "description": "Switch between comfortable spacing and compact cards for narrow sidebars.",
+        "type": "string",
+        "default": "comfortable",
+        "enum": ["comfortable", "compact"],
+        "enumLabels": ["Comfortable", "Compact"]
+      },
+      {
+        "key": "showSourceSwitcher",
+        "title": "Show quick source & trigger controls",
+        "description": "Display quick WSL/Local and Manual/After-task toggle buttons inside the quota card.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "showSecondaryGroups",
+        "title": "Show secondary model groups",
+        "description": "Show additional model groups (e.g. Claude & GPT models) alongside the primary Gemini group.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "showSessionStats",
+        "title": "Show cross-agent session & token stats",
+        "description": "Show the 5h / 24h / 7d / All agent usage breakdown below the Antigravity quota card.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "showRecentSessions",
+        "title": "Show recent sessions list",
+        "description": "Show the collapsible list of recent CLI sessions inside the usage breakdown.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "showActiveAgents",
+        "title": "Show active workspace agents",
+        "description": "Show the collapsible list of live agents in the currently focused workspace.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "refreshIntervalSec",
+        "title": "Local session stats refresh interval (seconds)",
+        "description": "How often the worker refreshes local Orca session history and countdowns (zero network calls).",
+        "type": "integer",
+        "default": 60,
+        "minimum": 15,
+        "maximum": 3600
+      },
+      {
+        "key": "statusBarWindow",
+        "title": "Fallback token window",
+        "description": "Time window used for token summary in the status bar tooltip (and fallback label).",
+        "type": "string",
+        "default": "5h",
+        "enum": ["5h", "24h", "7d"],
+        "enumLabels": ["5-hour window", "Last 24 hours", "7-day window"]
+      },
+      {
+        "key": "warningThresholdPct",
+        "title": "Warning threshold (% used)",
+        "description": "Used percentage at which the status bar and quota badge switch to warning tone.",
+        "type": "integer",
+        "default": 75,
+        "minimum": 10,
+        "maximum": 99
+      },
+      {
+        "key": "dangerThresholdPct",
+        "title": "Danger threshold (% used)",
+        "description": "Used percentage at which the status bar and quota badge switch to danger tone.",
+        "type": "integer",
+        "default": 90,
+        "minimum": 20,
+        "maximum": 100
+      },
+      {
+        "key": "notifyOnThreshold",
+        "title": "Desktop notifications on threshold",
+        "description": "Show a desktop notification once per 5-hour window when usage crosses the warning or danger threshold.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "quotaSnapshotFile",
+        "title": "External Antigravity quota JSON file (optional)",
+        "description": "Optional fallback path to a local JSON file with { remainingPct, weeklyRemainingPct?, resetAt?, planLabel? }.",
+        "type": "string",
+        "default": "",
+        "maxLength": 512,
+        "placeholder": "C:\\Users\\you\\.antigravity-quota.json"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "history:read"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "notifications:show"
+    }
+  ]
+}
