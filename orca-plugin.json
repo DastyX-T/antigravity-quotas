@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "antigravity-quotas",
   "name": "Antigravity & Agent Quotas",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Safe, on-demand Antigravity 5-hour and weekly quota tracker (via official agy /usage) with customizable widgets and cross-agent session stats.",
   "author": {
     "name": "DastyX-T",
